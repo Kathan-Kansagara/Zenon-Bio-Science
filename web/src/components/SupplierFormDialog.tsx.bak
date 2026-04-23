@@ -1,0 +1,263 @@
+import { useState, useEffect } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Supplier, CreateSupplierData } from '../services/supplier.service';
+
+interface SupplierFormDialogProps {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: (data: CreateSupplierData) => void;
+  supplier?: Supplier | null;
+  isLoading?: boolean;
+}
+
+export function SupplierFormDialog({ open, onClose, onSubmit, supplier, isLoading }: SupplierFormDialogProps) {
+  const [formData, setFormData] = useState<CreateSupplierData>({
+    company_name: '',
+    contact_person: '',
+    contact: '',
+    email: '',
+    address_line1: '',
+    address_line2: '',
+    city: '',
+    state: '',
+    pincode: '',
+    gstin: '',
+    payment_terms: '',
+  });
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (supplier) {
+      setFormData({
+        company_name: supplier.company_name,
+        contact_person: supplier.contact_person || '',
+        contact: supplier.contact,
+        email: supplier.email,
+        address_line1: supplier.address_line1,
+        address_line2: supplier.address_line2 || '',
+        city: supplier.city,
+        state: supplier.state,
+        pincode: supplier.pincode,
+        gstin: supplier.gstin || '',
+        payment_terms: supplier.payment_terms,
+      });
+    } else {
+      setFormData({
+        company_name: '',
+        contact_person: '',
+        contact: '',
+        email: '',
+        address_line1: '',
+        address_line2: '',
+        city: '',
+        state: '',
+        pincode: '',
+        gstin: '',
+        payment_terms: '',
+      });
+    }
+    setErrors({});
+  }, [supplier, open]);
+
+  const validateForm = (): boolean => {
+    const newErrors: Record<string, string> = {};
+
+    if (!formData.company_name.trim()) {
+      newErrors.company_name = 'Company name is required';
+    }
+
+    if (!formData.contact.trim()) {
+      newErrors.contact = 'Contact is required';
+    }
+
+    if (!formData.email.trim()) {
+      newErrors.email = 'Email is required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = 'Invalid email format';
+    }
+
+    if (!formData.address_line1.trim()) {
+      newErrors.address_line1 = 'Address line 1 is required';
+    }
+
+    if (!formData.city.trim()) {
+      newErrors.city = 'City is required';
+    }
+
+    if (!formData.state.trim()) {
+      newErrors.state = 'State is required';
+    }
+
+    if (!formData.pincode.trim()) {
+      newErrors.pincode = 'Pincode is required';
+    }
+
+    if (!formData.payment_terms.trim()) {
+      newErrors.payment_terms = 'Payment terms are required';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (validateForm()) {
+      onSubmit(formData);
+    }
+  };
+
+  const handleChange = (field: keyof CreateSupplierData, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: '' }));
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{supplier ? 'Edit Supplier' : 'Add New Supplier'}</DialogTitle>
+          <DialogDescription>
+            {supplier ? 'Update supplier information' : 'Enter supplier details to create a new supplier'}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="col-span-2">
+              <Label htmlFor="company_name">Company Name *</Label>
+              <Input
+                id="company_name"
+                value={formData.company_name}
+                onChange={(e) => handleChange('company_name', e.target.value)}
+                className={errors.company_name ? 'border-red-500' : ''}
+              />
+              {errors.company_name && <p className="text-sm text-red-500 mt-1">{errors.company_name}</p>}
+            </div>
+
+            <div className="col-span-2">
+              <Label htmlFor="contact_person">Contact Person</Label>
+              <Input
+                id="contact_person"
+                value={formData.contact_person}
+                onChange={(e) => handleChange('contact_person', e.target.value)}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="contact">Contact *</Label>
+              <Input
+                id="contact"
+                value={formData.contact}
+                onChange={(e) => handleChange('contact', e.target.value)}
+                className={errors.contact ? 'border-red-500' : ''}
+              />
+              {errors.contact && <p className="text-sm text-red-500 mt-1">{errors.contact}</p>}
+            </div>
+
+            <div>
+              <Label htmlFor="email">Email *</Label>
+              <Input
+                id="email"
+                type="email"
+                value={formData.email}
+                onChange={(e) => handleChange('email', e.target.value)}
+                className={errors.email ? 'border-red-500' : ''}
+              />
+              {errors.email && <p className="text-sm text-red-500 mt-1">{errors.email}</p>}
+            </div>
+
+            <div className="col-span-2">
+              <Label htmlFor="address_line1">Address Line 1 *</Label>
+              <Input
+                id="address_line1"
+                value={formData.address_line1}
+                onChange={(e) => handleChange('address_line1', e.target.value)}
+                className={errors.address_line1 ? 'border-red-500' : ''}
+              />
+              {errors.address_line1 && <p className="text-sm text-red-500 mt-1">{errors.address_line1}</p>}
+            </div>
+
+            <div className="col-span-2">
+              <Label htmlFor="address_line2">Address Line 2</Label>
+              <Input
+                id="address_line2"
+                value={formData.address_line2}
+                onChange={(e) => handleChange('address_line2', e.target.value)}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="city">City *</Label>
+              <Input
+                id="city"
+                value={formData.city}
+                onChange={(e) => handleChange('city', e.target.value)}
+                className={errors.city ? 'border-red-500' : ''}
+              />
+              {errors.city && <p className="text-sm text-red-500 mt-1">{errors.city}</p>}
+            </div>
+
+            <div>
+              <Label htmlFor="state">State *</Label>
+              <Input
+                id="state"
+                value={formData.state}
+                onChange={(e) => handleChange('state', e.target.value)}
+                className={errors.state ? 'border-red-500' : ''}
+              />
+              {errors.state && <p className="text-sm text-red-500 mt-1">{errors.state}</p>}
+            </div>
+
+            <div>
+              <Label htmlFor="pincode">Pincode *</Label>
+              <Input
+                id="pincode"
+                value={formData.pincode}
+                onChange={(e) => handleChange('pincode', e.target.value)}
+                className={errors.pincode ? 'border-red-500' : ''}
+              />
+              {errors.pincode && <p className="text-sm text-red-500 mt-1">{errors.pincode}</p>}
+            </div>
+
+            <div>
+              <Label htmlFor="gstin">GSTIN</Label>
+              <Input
+                id="gstin"
+                value={formData.gstin}
+                onChange={(e) => handleChange('gstin', e.target.value)}
+              />
+            </div>
+
+            <div className="col-span-2">
+              <Label htmlFor="payment_terms">Payment Terms *</Label>
+              <Input
+                id="payment_terms"
+                value={formData.payment_terms}
+                onChange={(e) => handleChange('payment_terms', e.target.value)}
+                className={errors.payment_terms ? 'border-red-500' : ''}
+                placeholder="e.g., Net 30"
+              />
+              {errors.payment_terms && <p className="text-sm text-red-500 mt-1">{errors.payment_terms}</p>}
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4">
+            <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? 'Saving...' : supplier ? 'Update Supplier' : 'Create Supplier'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
